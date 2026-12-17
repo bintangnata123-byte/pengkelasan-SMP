@@ -1,0 +1,1950 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tes Pemetaan (Placement Test) Persiapan TKA SMP</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+              900: '#312e81',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Custom fraction & math typography helpers */
+    .frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 0.2rem;
+      font-size: 0.92em;
+      line-height: 1.1;
+    }
+    .frac-num {
+      border-bottom: 1.5px solid currentColor;
+      padding: 0 0.25rem 0.1rem;
+    }
+    .frac-den {
+      padding: 0.1rem 0.25rem 0;
+    }
+    /* Form validation after interaction */
+    input:is(:user-invalid, .user-invalid-fallback) {
+      border-color: #e11d48;
+      background-color: #fff1f2;
+    }
+    input:focus-visible,
+    button:focus-visible,
+    select:focus-visible {
+      outline: 2px solid #4f46e5;
+      outline-offset: 2px;
+    }
+    /* Custom scrollbar for question palette */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    @media print {
+      .no-print {
+        display: none !important;
+      }
+      body {
+        background: white !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- ==================== GLOBAL NOTIFICATION TOAST / MODAL ==================== -->
+  <div id="customModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 border border-slate-100 transform transition-all">
+      <div id="modalIcon" class="w-12 h-12 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center mb-4">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+        </svg>
+      </div>
+      <h3 id="modalTitle" class="text-lg font-bold text-slate-900 mb-2">Konfirmasi</h3>
+      <p id="modalMessage" class="text-sm text-slate-600 leading-relaxed mb-6">Pesan konfirmasi</p>
+      <div id="modalActions" class="flex justify-end gap-3">
+        <button id="modalCancelBtn" type="button" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition cursor-pointer">Batal</button>
+        <button id="modalConfirmBtn" type="button" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 transition shadow-sm cursor-pointer">Ya, Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TEACHER TOKEN MANAGER MODAL ==================== -->
+  <div id="tokenAdminModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4" role="dialog" aria-modal="true" aria-labelledby="tokenAdminTitle">
+    <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full p-6 border border-slate-100 max-h-[90vh] flex flex-col">
+      <div class="flex items-center justify-between pb-4 border-b border-slate-100">
+        <div>
+          <h3 id="tokenAdminTitle" class="text-lg font-bold text-slate-900">Kelola Token Akses Tes</h3>
+          <p class="text-xs text-slate-500">Mode Guru / Pengawas Ujian</p>
+        </div>
+        <button id="closeTokenAdminBtn" type="button" class="p-2 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition cursor-pointer" aria-label="Tutup">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Step A: Teacher PIN Gate -->
+      <form id="teacherPinForm" class="py-5 space-y-4">
+        <div>
+          <label for="teacherPinInput" class="block text-sm font-semibold text-slate-700 mb-1.5">Masukkan PIN Guru</label>
+          <input
+            type="password"
+            id="teacherPinInput"
+            name="teacherPin"
+            required
+            autocomplete="off"
+            placeholder="Masukkan PIN pengawas..."
+            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-slate-900 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          />
+          <p id="teacherPinError" class="hidden mt-1.5 text-xs font-medium text-rose-600" role="alert">PIN tidak valid. Silakan coba lagi.</p>
+        </div>
+        <div class="flex justify-end">
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition cursor-pointer">
+            Buka Pengelola Token
+          </button>
+        </div>
+      </form>
+
+      <!-- Step B: Token Management Panel -->
+      <div id="teacherTokenPanel" class="hidden flex-1 overflow-y-auto py-4 space-y-5">
+        <form id="addTokenForm" class="flex flex-col sm:flex-row gap-2">
+          <input
+            type="text"
+            id="newTokenInput"
+            name="newToken"
+            required
+            minlength="4"
+            maxlength="24"
+            autocorrect="off"
+            autocapitalize="characters"
+            spellcheck="false"
+            placeholder="Contoh: TKA-BATCH2"
+            class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono uppercase focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          />
+          <button id="generateTokenBtn" type="button" class="px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold transition cursor-pointer shrink-0">
+            Acak Token
+          </button>
+          <button type="submit" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition cursor-pointer shrink-0">
+            + Tambah
+          </button>
+        </form>
+
+        <div class="space-y-2">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">Daftar Token Tersedia</h4>
+          <div id="tokenListContainer" class="space-y-2 max-h-60 overflow-y-auto pr-1">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Banner -->
+  <div id="toastBanner" class="fixed bottom-5 right-5 z-50 hidden items-center gap-3 bg-slate-900 text-white px-5 py-3.5 rounded-xl shadow-lg text-sm font-medium transition-all" role="status" aria-live="polite">
+    <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+    <span id="toastText">Berhasil disalin ke clipboard!</span>
+  </div>
+
+  <!-- ==================== SCREEN 1: WELCOME & SETUP ==================== -->
+  <main id="welcomeScreen" class="flex-1 flex flex-col items-center justify-center p-4 sm:p-6 lg:p-8">
+    <div class="max-w-3xl w-full bg-white rounded-3xl shadow-sm border border-slate-200/80 overflow-hidden">
+      <!-- Top Decorative Header -->
+      <div class="bg-gradient-to-r from-indigo-600 via-indigo-700 to-slate-900 px-6 py-8 sm:px-10 sm:py-10 text-white">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 text-indigo-100 text-xs font-semibold tracking-wide uppercase mb-4">
+          <span>Instrumen Diagnostik Akademik</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight leading-snug">
+          Tes Pemetaan Kelas (Placement Test) Persiapan TKA SMP
+        </h1>
+        <p class="mt-2.5 text-indigo-100 text-sm sm:text-base max-w-2xl leading-relaxed">
+          Evaluasi terpadu untuk mengukur kecepatan berhitung, penguasaan manipulasi aljabar, serta ketajaman penalaran logika sebelum penempatan kelas belajar.
+        </p>
+      </div>
+
+      <div class="p-6 sm:p-10 space-y-8">
+        <!-- 3 Competency Blueprint Cards -->
+        <div>
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">Struktur Ujian (20 Soal • 30 Menit)</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+            <div class="p-4 rounded-2xl bg-indigo-50/70 border border-indigo-100">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-xs font-bold text-indigo-700 bg-indigo-100 px-2.5 py-0.5 rounded-md">Bagian 1</span>
+                <span class="text-xs font-semibold text-slate-500">6 Soal</span>
+              </div>
+              <h3 class="font-bold text-slate-900 text-sm">Hitung Cepat & Aritmetika</h3>
+              <p class="text-xs text-slate-600 mt-1 leading-relaxed">Operasi bilangan, pecahan, persen, pangkat, dan strategi kalkulasi cepat.</p>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-amber-50/70 border border-amber-100">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-xs font-bold text-amber-700 bg-amber-100 px-2.5 py-0.5 rounded-md">Bagian 2</span>
+                <span class="text-xs font-semibold text-slate-500">7 Soal</span>
+              </div>
+              <h3 class="font-bold text-slate-900 text-sm">Aljabar & Konsep Dasar</h3>
+              <p class="text-xs text-slate-600 mt-1 leading-relaxed">Persamaan linear, substitusi, perbandingan senilai/berbalik nilai, & konversi.</p>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-100">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-xs font-bold text-emerald-700 bg-emerald-100 px-2.5 py-0.5 rounded-md">Bagian 3</span>
+                <span class="text-xs font-semibold text-slate-500">7 Soal</span>
+              </div>
+              <h3 class="font-bold text-slate-900 text-sm">Penalaran & Logika</h3>
+              <p class="text-xs text-slate-600 mt-1 leading-relaxed">Pola barisan, deduksi logis, serta pemecahan masalah multi-langkah.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Student Identity & Token Form -->
+        <form id="startForm" class="space-y-5 pt-2 border-t border-slate-100" novalidate>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="studentName" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                Nama Lengkap Siswa <span class="text-rose-500" aria-hidden="true">*</span>
+              </label>
+              <input
+                type="text"
+                id="studentName"
+                name="studentName"
+                required
+                autocomplete="name"
+                enterkeyhint="next"
+                placeholder="Contoh: Raditya Pratama"
+                class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-slate-50/50 text-slate-900 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition"
+              />
+              <p id="studentNameError" class="hidden mt-1.5 text-xs font-medium text-rose-600">Nama lengkap wajib diisi.</p>
+            </div>
+            <div>
+              <label for="studentSchool" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                Asal Sekolah / Kelas <span class="text-rose-500" aria-hidden="true">*</span>
+              </label>
+              <input
+                type="text"
+                id="studentSchool"
+                name="studentSchool"
+                required
+                enterkeyhint="next"
+                placeholder="Contoh: SMPN 2 Bandung / Kelas 9A"
+                class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-slate-50/50 text-slate-900 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition"
+              />
+              <p id="studentSchoolError" class="hidden mt-1.5 text-xs font-medium text-rose-600">Asal sekolah / kelas wajib diisi.</p>
+            </div>
+          </div>
+
+          <!-- Access Token Field -->
+          <div>
+            <label for="studentToken" class="block text-sm font-semibold text-slate-700 mb-1.5">
+              Token Akses Tes <span class="text-rose-500" aria-hidden="true">*</span>
+            </label>
+            <div class="relative">
+              <input
+                type="text"
+                id="studentToken"
+                name="studentToken"
+                required
+                autocomplete="off"
+                autocorrect="off"
+                autocapitalize="characters"
+                spellcheck="false"
+                enterkeyhint="done"
+                aria-describedby="tokenHelp"
+                placeholder="Masukkan token dari guru/pengawas"
+                class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-slate-50/50 text-slate-900 font-mono text-sm uppercase tracking-wider focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition"
+              />
+            </div>
+            <p id="tokenHelp" class="mt-1.5 text-xs text-slate-500">Mintalah kode token akses kepada guru atau pengawas sebelum memulai tes.</p>
+            <p id="tokenError" class="hidden mt-1.5 text-xs font-semibold text-rose-600" role="alert"></p>
+          </div>
+
+          <div class="bg-slate-50 rounded-xl p-4 border border-slate-200/70 flex items-start gap-3 text-xs text-slate-600">
+            <svg class="w-5 h-5 text-indigo-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <div class="space-y-1">
+              <p class="font-semibold text-slate-800">Petunjuk Pengerjaan:</p>
+              <ul class="list-disc list-inside space-y-0.5">
+                <li>Waktu pengerjaan adalah <strong>30 menit</strong> dan akan otomatis terkumpul saat waktu habis.</li>
+                <li>Progress jawaban dan sisa waktu <strong>tersimpan otomatis</strong> sehingga aman jika halaman ter-refresh.</li>
+                <li>Siapkan kertas coretan. Hindari penggunaan kalkulator agar hasil pemetaan akurat.</li>
+                <li>Gunakan tombol <strong>Ragu-ragu</strong> jika ingin menandai soal untuk ditinjau ulang.</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2">
+            <button
+              id="openTokenAdminBtn"
+              type="button"
+              class="text-xs font-semibold text-slate-500 hover:text-indigo-600 transition underline underline-offset-4 cursor-pointer"
+            >
+              Mode Guru: Kelola Token
+            </button>
+            <button
+              type="submit"
+              class="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-bold text-sm shadow-md shadow-indigo-200 transition flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <span>Mulai Tes Sekarang</span>
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+              </svg>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== SCREEN 2: ACTIVE EXAM INTERFACE ==================== -->
+  <div id="examScreen" class="hidden flex-1 flex-col">
+    <!-- Sticky Top Header -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3 sm:gap-4">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white font-bold flex items-center justify-center text-sm shrink-0">
+            TKA
+          </div>
+          <div class="truncate">
+            <p id="headerStudentName" class="text-sm font-bold text-slate-900 truncate">Nama Siswa</p>
+            <div class="flex items-center gap-2 text-xs text-slate-500 truncate">
+              <span id="headerStudentSchool" class="truncate">Asal Sekolah</span>
+              <span class="hidden md:inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200/60 shrink-0">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                Tersimpan otomatis
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Countdown Timer Badge -->
+        <div id="timerBox" class="flex items-center gap-2.5 px-3.5 sm:px-4 py-2 rounded-xl bg-slate-100 border border-slate-200 text-slate-800 transition-colors shrink-0">
+          <svg class="w-4 h-4 text-indigo-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span class="text-xs font-medium text-slate-500 hidden sm:inline">Sisa Waktu:</span>
+          <span id="timerDisplay" class="font-mono font-bold text-base tracking-wider">30:00</span>
+        </div>
+
+        <!-- Finish Button -->
+        <button
+          id="finishExamBtn"
+          type="button"
+          class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-sm transition cursor-pointer shrink-0"
+        >
+          Selesai & Kumpulkan
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Exam Workspace -->
+    <div class="max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      
+      <!-- Left / Main Question Card (8 cols on desktop) -->
+      <section class="lg:col-span-8 bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden flex flex-col">
+        <!-- Section Banner -->
+        <div class="px-6 py-4 bg-slate-50 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <span id="questionNumberBadge" class="px-3 py-1 rounded-lg bg-indigo-600 text-white font-bold text-xs">
+              Soal 1 / 20
+            </span>
+            <span id="sectionBadge" class="px-3 py-1 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200/70 font-semibold text-xs">
+              Bagian 1: Hitung Cepat & Aritmetika
+            </span>
+          </div>
+          <span id="sectionTimerInfo" class="text-xs text-slate-400 font-medium">
+            Waktu bagian ini: <span id="sectionElapsedDisplay" class="font-mono text-slate-600">00:00</span>
+          </span>
+        </div>
+
+        <!-- Question Body -->
+        <div class="p-6 sm:p-8 flex-1 space-y-6">
+          <div id="questionText" class="text-base sm:text-lg font-medium text-slate-900 leading-relaxed">
+            <!-- Rendered dynamically -->
+          </div>
+
+          <!-- Multiple Choice Options -->
+          <div id="optionsContainer" class="space-y-3 pt-1">
+            <!-- Rendered dynamically -->
+          </div>
+        </div>
+
+        <!-- Bottom Navigation Controls -->
+        <div class="px-6 py-4 bg-slate-50 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-3">
+          <button
+            id="prevBtn"
+            type="button"
+            class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-sm font-semibold transition flex items-center gap-1.5 disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+            </svg>
+            <span>Sebelumnya</span>
+          </button>
+
+          <button
+            id="flagBtn"
+            type="button"
+            class="px-4 py-2.5 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800 text-sm font-semibold transition flex items-center gap-2 cursor-pointer"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 21v-4m0 0V5a2 2 0 012-2h6.5l1 1H21l-3 6 3 6h-8.5l-1-1H5a2 2 0 00-2 2zm9-13.5V9" />
+            </svg>
+            <span id="flagBtnText">Tandai Ragu-ragu</span>
+          </button>
+
+          <button
+            id="nextBtn"
+            type="button"
+            class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition flex items-center gap-1.5 cursor-pointer"
+          >
+            <span id="nextBtnText">Selanjutnya</span>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+            </svg>
+          </button>
+        </div>
+      </section>
+
+      <!-- Right Sidebar: Question Navigation Palette (4 cols on desktop) -->
+      <aside class="lg:col-span-4 bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5 space-y-5">
+        <div class="flex items-center justify-between">
+          <h3 class="font-bold text-slate-900 text-sm">Navigasi Nomor Soal</h3>
+          <span id="answeredCounter" class="text-xs font-semibold text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-md">
+            0 / 20 Terjawab
+          </span>
+        </div>
+
+        <!-- Grouped Palette -->
+        <div class="space-y-4">
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Bagian 1 • Hitung Cepat (1–6)</p>
+            <div id="paletteSec1" class="grid grid-cols-6 gap-2"></div>
+          </div>
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Bagian 2 • Aljabar & Konsep (7–13)</p>
+            <div id="paletteSec2" class="grid grid-cols-7 gap-2"></div>
+          </div>
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Bagian 3 • Penalaran Logika (14–20)</p>
+            <div id="paletteSec3" class="grid grid-cols-7 gap-2"></div>
+          </div>
+        </div>
+
+        <!-- Legend -->
+        <div class="pt-4 border-t border-slate-100 grid grid-cols-2 gap-2 text-xs text-slate-600">
+          <div class="flex items-center gap-2">
+            <span class="w-3.5 h-3.5 rounded-sm bg-indigo-600 inline-block"></span>
+            <span>Sudah dijawab</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="w-3.5 h-3.5 rounded-sm bg-amber-400 inline-block"></span>
+            <span>Ragu-ragu</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="w-3.5 h-3.5 rounded-sm bg-slate-100 border border-slate-300 inline-block"></span>
+            <span>Belum dijawab</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="w-3.5 h-3.5 rounded-sm ring-2 ring-indigo-600 bg-white inline-block"></span>
+            <span>Soal aktif</span>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- ==================== SCREEN 3: DIAGNOSTIC RESULTS DASHBOARD ==================== -->
+  <div id="resultsScreen" class="hidden flex-1 py-8 px-4 sm:px-6 lg:px-8">
+    <div class="max-w-5xl mx-auto space-y-6">
+      
+      <!-- Top Action Bar -->
+      <div class="flex flex-wrap items-center justify-between gap-4 bg-white p-4 sm:px-6 rounded-2xl border border-slate-200 shadow-sm no-print">
+        <div>
+          <h1 class="text-lg sm:text-xl font-extrabold text-slate-900">Laporan Hasil Pemetaan TKA SMP</h1>
+          <p class="text-xs text-slate-500">Evaluasi diagnostik otomatis berdasarkan 3 pilar kemampuan</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button
+            id="copyReportBtn"
+            type="button"
+            class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold transition flex items-center gap-2 cursor-pointer shadow-sm"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+            </svg>
+            <span>Salin Laporan (WhatsApp/Catatan)</span>
+          </button>
+          <button
+            id="printReportBtn"
+            type="button"
+            class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-semibold transition flex items-center gap-2 cursor-pointer"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+            </svg>
+            <span>Cetak / PDF</span>
+          </button>
+          <button
+            id="restartBtn"
+            type="button"
+            class="px-4 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-600 text-xs sm:text-sm font-semibold transition cursor-pointer"
+          >
+            Tes Baru
+          </button>
+        </div>
+      </div>
+
+      <!-- Student Summary & Class Recommendation Hero Card -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left: Score & Identity -->
+        <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-6 flex flex-col justify-between space-y-6">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Identitas Peserta</span>
+            <h2 id="resStudentName" class="text-xl font-extrabold text-slate-900 mt-1">Nama Siswa</h2>
+            <p id="resStudentSchool" class="text-sm text-slate-500">Asal Sekolah / Kelas</p>
+            <p class="text-xs text-slate-400 mt-1">Token: <span id="resStudentToken" class="font-mono font-semibold text-slate-600">-</span></p>
+          </div>
+
+          <div class="flex items-center gap-5 py-4 border-y border-slate-100">
+            <div class="w-20 h-20 rounded-2xl bg-indigo-600 text-white flex flex-col items-center justify-center shrink-0 shadow-md shadow-indigo-100">
+              <span id="resTotalScore" class="text-2xl font-extrabold leading-none">0</span>
+              <span class="text-[11px] font-medium text-indigo-200 mt-1">Skor / 100</span>
+            </div>
+            <div class="space-y-1 text-sm">
+              <p class="text-slate-600">Jawaban Benar: <strong id="resCorrectCount" class="text-slate-900">0 / 20 Soal</strong></p>
+              <p class="text-slate-600">Total Durasi: <strong id="resTimeTaken" class="text-slate-900 font-mono">00:00</strong></p>
+              <p class="text-slate-600">Rata-rata / Soal: <strong id="resAvgTime" class="text-slate-900 font-mono">0 dtk</strong></p>
+            </div>
+          </div>
+
+          <div class="text-xs text-slate-500 bg-slate-50 p-3.5 rounded-xl border border-slate-100">
+            <strong>Catatan Waktu per Bagian:</strong>
+            <div id="resSectionTimes" class="mt-1.5 grid grid-cols-3 gap-2 font-mono text-slate-700">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Automated Class Placement Recommendation -->
+        <div id="recommendationCard" class="lg:col-span-7 rounded-2xl border p-6 sm:p-8 flex flex-col justify-between space-y-5 bg-white">
+          <div class="space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Rekomendasi Penempatan Kelas</span>
+              <span id="profileTagBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800">
+                Profil Diagnostik
+              </span>
+            </div>
+            <h2 id="recommendedClassTitle" class="text-2xl sm:text-3xl font-extrabold text-slate-900">
+              Kelas Reguler / Standar
+            </h2>
+            <p id="recommendedClassDesc" class="text-sm text-slate-700 leading-relaxed">
+              Deskripsi rekomendasi kelas akan muncul di sini.
+            </p>
+          </div>
+
+          <div class="bg-white/80 rounded-xl p-4 border border-slate-200/80 space-y-2">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Analisis Profil & Strategi Belajar Siswa:</h3>
+            <p id="diagnosticProfileNote" class="text-sm font-medium text-slate-800 leading-relaxed">
+              Catatan diagnostik spesifik.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3-Pillar Competency Breakdown -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 space-y-6">
+        <div>
+          <h3 class="text-lg font-extrabold text-slate-900">Rincian Skor per Pilar Kompetensi</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Pemetaan kekuatan dan kelemahan siswa pada tiga aspek utama TKA</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <!-- Pillar 1 -->
+          <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-indigo-700 bg-indigo-100 px-2.5 py-1 rounded-md">1. Hitung Cepat</span>
+              <span id="p1ScoreText" class="text-sm font-extrabold text-slate-900">0/6 (0%)</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+              <div id="p1Bar" class="h-full bg-indigo-600 rounded-full transition-all duration-700" style="width: 0%"></div>
+            </div>
+            <p id="p1Status" class="text-xs text-slate-600 leading-relaxed">Evaluasi kecepatan aritmetika.</p>
+          </div>
+
+          <!-- Pillar 2 -->
+          <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-amber-700 bg-amber-100 px-2.5 py-1 rounded-md">2. Aljabar & Konsep</span>
+              <span id="p2ScoreText" class="text-sm font-extrabold text-slate-900">0/7 (0%)</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+              <div id="p2Bar" class="h-full bg-amber-500 rounded-full transition-all duration-700" style="width: 0%"></div>
+            </div>
+            <p id="p2Status" class="text-xs text-slate-600 leading-relaxed">Evaluasi manipulasi aljabar.</p>
+          </div>
+
+          <!-- Pillar 3 -->
+          <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-emerald-700 bg-emerald-100 px-2.5 py-1 rounded-md">3. Penalaran Logika</span>
+              <span id="p3ScoreText" class="text-sm font-extrabold text-slate-900">0/7 (0%)</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+              <div id="p3Bar" class="h-full bg-emerald-600 rounded-full transition-all duration-700" style="width: 0%"></div>
+            </div>
+            <p id="p3Status" class="text-xs text-slate-600 leading-relaxed">Evaluasi logika pemecahan masalah.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Detailed Answer Key & Discussion Toggle Section -->
+      <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+        <div class="p-6 flex flex-wrap items-center justify-between gap-4 border-b border-slate-100">
+          <div>
+            <h3 class="text-lg font-extrabold text-slate-900">Kunci Jawaban & Pembahasan Lengkap</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Tinjau jawaban siswa dibandingkan dengan langkah penyelesaian yang tepat</p>
+          </div>
+          <div class="flex items-center gap-2 no-print">
+            <select id="reviewFilter" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 bg-slate-50 focus:outline-none">
+              <option value="all">Tampilkan Semua (20 Soal)</option>
+              <option value="wrong">Hanya Jawaban Salah / Kosong</option>
+              <option value="correct">Hanya Jawaban Benar</option>
+            </select>
+            <button
+              id="toggleReviewBtn"
+              type="button"
+              class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition cursor-pointer"
+            >
+              Sembunyikan Pembahasan
+            </button>
+          </div>
+        </div>
+
+        <div id="reviewContainer" class="divide-y divide-slate-100">
+          <!-- Rendered dynamically -->
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ==================== JAVASCRIPT APPLICATION LOGIC ==================== -->
+  <script>
+    // ==================== KONFIGURASI TOKEN & PENYIMPANAN ====================
+    // Ubah atau tambah daftar token default di bawah ini sesuai kebutuhan kelas/gelombang:
+    const DEFAULT_TOKENS = [
+      { code: "TKA-SMP-2026", label: "Gelombang Utama", active: true },
+      { code: "TKA-KELAS9", label: "Kelas 9", active: true },
+      { code: "DEMO-TKA", label: "Uji Coba", active: true }
+    ];
+    // PIN Guru untuk membuka panel Kelola Token di halaman depan:
+    const TEACHER_PIN = "GURU2026";
+
+    const STORAGE_KEY_PROGRESS = "tka_smp_exam_progress_v1";
+    const STORAGE_KEY_TOKENS = "tka_smp_access_tokens_v1";
+
+    // Helper function to render clean HTML fractions
+    const frac = (num, den) => `<span class="frac"><span class="frac-num">${num}</span><span class="frac-den">${den}</span></span>`;
+
+    // ==================== QUESTION BANK (20 DIAGNOSTIC QUESTIONS) ====================
+    // Carefully verified for mathematical accuracy & calibrated for SMP TKA preparation.
+    const QUESTIONS = [
+      // ---------------- BAGIAN 1: KECEPATAN & AKURASI ARITMETIKA (1 - 6) ----------------
+      {
+        id: 1,
+        section: 1,
+        sectionName: "Bagian 1: Hitung Cepat & Aritmetika",
+        question: `Hitung cepat hasil dari: <br><span class="font-mono font-bold text-indigo-950 text-lg mt-2 inline-block">125 × 48 ÷ 25 + 175</span>`,
+        options: [
+          "315",
+          "415",
+          "425",
+          "515"
+        ],
+        correctIndex: 1,
+        explanation: `Gunakan sifat asosiatif: kelompokkan <strong>125 ÷ 25 = 5</strong> terlebih dahulu.<br>Lalu kalikan dengan 48: <strong>5 × 48 = 240</strong>.<br>Terakhir tambahkan 175: <strong>240 + 175 = 415</strong>.`
+      },
+      {
+        id: 2,
+        section: 1,
+        sectionName: "Bagian 1: Hitung Cepat & Aritmetika",
+        question: `Hasil dari operasi pecahan <span class="font-semibold">${frac(3, 4)} + ${frac(5, 6)} − ${frac(1, 3)}</span> adalah ...`,
+        options: [
+          `1 ${frac(1, 4)}`,
+          `1 ${frac(1, 6)}`,
+          `1 ${frac(5, 12)}`,
+          `${frac(11, 12)}`
+        ],
+        correctIndex: 0,
+        explanation: `Samakan penyebut menjadi KPK(4, 6, 3) = 12:<br>${frac(9, 12)} + ${frac(10, 12)} − ${frac(4, 12)} = ${frac(15, 12)}.<br>Sederhanakan dengan membagi 3: ${frac(5, 4)} = <strong>1 ${frac(1, 4)}</strong>.`
+      },
+      {
+        id: 3,
+        section: 1,
+        sectionName: "Bagian 1: Hitung Cepat & Aritmetika",
+        question: `Berapakah nilai dari <span class="font-semibold">35% dari 240</span> ditambah <span class="font-semibold">0,25 × 160</span>?`,
+        options: [
+          "114",
+          "124",
+          "134",
+          "144"
+        ],
+        correctIndex: 1,
+        explanation: `• 35% × 240 = ${frac(35, 100)} × 240 = ${frac(7, 20)} × 240 = 7 × 12 = <strong>84</strong>.<br>• 0,25 × 160 = ${frac(1, 4)} × 160 = <strong>40</strong>.<br>• Total: 84 + 40 = <strong>124</strong>.`
+      },
+      {
+        id: 4,
+        section: 1,
+        sectionName: "Bagian 1: Hitung Cepat & Aritmetika",
+        question: `Dengan memanfaatkan sifat aljabar bilangan, nilai dari <span class="font-mono font-bold">87² − 13²</span> adalah ...`,
+        options: [
+          "7.200",
+          "7.300",
+          "7.400",
+          "7.500"
+        ],
+        correctIndex: 2,
+        explanation: `Gunakan identitas selisih dua kuadrat <strong>a² − b² = (a + b)(a − b)</strong>:<br>87² − 13² = (87 + 13)(87 − 13) = 100 × 74 = <strong>7.400</strong>.`
+      },
+      {
+        id: 5,
+        section: 1,
+        sectionName: "Bagian 1: Hitung Cepat & Aritmetika",
+        question: `Bentuk paling sederhana dari operasi bilangan berpangkat <span class="font-semibold">${frac("2⁵ × 4²", "8²")}</span> adalah ...`,
+        options: [
+          "4",
+          "8",
+          "16",
+          "32"
+        ],
+        correctIndex: 1,
+        explanation: `Ubah semua ke basis 2:<br>• 4² = (2²)² = 2⁴<br>• 8² = (2³)² = 2⁶<br>Maka: ${frac("2⁵ × 2⁴", "2⁶")} = ${frac("2⁹", "2⁶")} = 2³ = <strong>8</strong>.`
+      },
+      {
+        id: 6,
+        section: 1,
+        sectionName: "Bagian 1: Hitung Cepat & Aritmetika",
+        question: `Hasil dari <span class="font-mono font-bold">4,8 ÷ 0,16 + 1,5 × 6</span> adalah ...`,
+        options: [
+          "12",
+          "39",
+          "48",
+          "309"
+        ],
+        correctIndex: 1,
+        explanation: `• 4,8 ÷ 0,16 = 480 ÷ 16 = <strong>30</strong> (kalikan pembilang dan penyebut dengan 100).<br>• 1,5 × 6 = <strong>9</strong>.<br>• Hasil akhir: 30 + 9 = <strong>39</strong>.`
+      },
+
+      // ---------------- BAGIAN 2: MANIPULASI ALJABAR & KONSEP DASAR (7 - 13) ----------------
+      {
+        id: 7,
+        section: 2,
+        sectionName: "Bagian 2: Aljabar & Konsep Dasar",
+        question: `Jika <span class="font-semibold">3(2x − 5) + 4 = 5x − 3</span>, maka nilai dari <span class="font-semibold">2x + 1</span> adalah ...`,
+        options: [
+          "15",
+          "17",
+          "19",
+          "21"
+        ],
+        correctIndex: 1,
+        explanation: `Jabarkan persamaan:<br>6x − 15 + 4 = 5x − 3<br>6x − 11 = 5x − 3<br>6x − 5x = −3 + 11 → <strong>x = 8</strong>.<br>Ditanya 2x + 1 = 2(8) + 1 = <strong>17</strong>.`
+      },
+      {
+        id: 8,
+        section: 2,
+        sectionName: "Bagian 2: Aljabar & Konsep Dasar",
+        question: `Diketahui <span class="font-semibold">a = −2</span> dan <span class="font-semibold">b = 3</span>. Nilai dari bentuk aljabar <span class="font-semibold">2a² − 3ab + b²</span> adalah ...`,
+        options: [
+          "−1",
+          "17",
+          "35",
+          "43"
+        ],
+        correctIndex: 2,
+        explanation: `Substitusikan a = −2 dan b = 3 dengan teliti pada tanda negatif:<br>2(−2)² − 3(−2)(3) + (3)²<br>= 2(4) − (−18) + 9<br>= 8 + 18 + 9 = <strong>35</strong>.`
+      },
+      {
+        id: 9,
+        section: 2,
+        sectionName: "Bagian 2: Aljabar & Konsep Dasar",
+        question: `Suatu pekerjaan renovasi ruang kelas dapat diselesaikan oleh <strong>12 pekerja</strong> dalam waktu <strong>20 hari</strong>. Jika pekerjaan tersebut harus selesai dalam <strong>15 hari</strong>, berapa banyak <em>tambahan</em> pekerja yang diperlukan?`,
+        options: [
+          "3 orang",
+          "4 orang",
+          "16 orang",
+          "25 orang"
+        ],
+        correctIndex: 1,
+        explanation: `Gunakan konsep <strong>perbandingan berbalik nilai</strong>:<br>Total beban kerja = 12 pekerja × 20 hari = 240 orang-hari.<br>Untuk 15 hari, total pekerja = 240 ÷ 15 = 16 orang.<br>Karena sudah ada 12 pekerja, <strong>tambahan pekerja = 16 − 12 = 4 orang</strong>.`
+      },
+      {
+        id: 10,
+        section: 2,
+        sectionName: "Bagian 2: Aljabar & Konsep Dasar",
+        question: `Sebuah pipa mengalirkan air dengan debit <strong>30 liter/menit</strong> untuk mengisi tangki berkapasitas <strong>1,8 m³</strong>. Waktu yang diperlukan hingga tangki penuh adalah ...`,
+        options: [
+          "30 menit",
+          "45 menit",
+          "60 menit",
+          "90 menit"
+        ],
+        correctIndex: 2,
+        explanation: `Konversi satuan volume: <strong>1 m³ = 1.000 liter</strong>.<br>Kapasitas tangki = 1,8 × 1.000 = 1.800 liter.<br>Waktu = Volume ÷ Debit = 1.800 ÷ 30 = <strong>60 menit</strong>.`
+      },
+      {
+        id: 11,
+        section: 2,
+        sectionName: "Bagian 2: Aljabar & Konsep Dasar",
+        question: `Jika <span class="font-semibold">${frac("2x − 1", "3")} = ${frac("x + 3", "2")}</span>, maka nilai <span class="font-semibold">x</span> yang memenuhi adalah ...`,
+        options: [
+          "7",
+          "9",
+          "11",
+          "13"
+        ],
+        correctIndex: 2,
+        explanation: `Lakukan perkalian silang:<br>2(2x − 1) = 3(x + 3)<br>4x − 2 = 3x + 9<br>4x − 3x = 9 + 2 → <strong>x = 11</strong>.`
+      },
+      {
+        id: 12,
+        section: 2,
+        sectionName: "Bagian 2: Aljabar & Konsep Dasar",
+        question: `Perbandingan uang saku Raka dan Sinta adalah <strong>3 : 5</strong>. Jika selisih uang saku mereka adalah <strong>Rp24.000,00</strong>, maka jumlah uang saku keduanya adalah ...`,
+        options: [
+          "Rp64.000,00",
+          "Rp72.000,00",
+          "Rp84.000,00",
+          "Rp96.000,00"
+        ],
+        correctIndex: 3,
+        explanation: `Selisih rasio = 5 − 3 = 2 bagian.<br>Nilai 1 bagian = Rp24.000 ÷ 2 = Rp12.000.<br>Jumlah rasio = 3 + 5 = 8 bagian.<br>Total uang = 8 × Rp12.000 = <strong>Rp96.000,00</strong>.`
+      },
+      {
+        id: 13,
+        section: 2,
+        sectionName: "Bagian 2: Aljabar & Konsep Dasar",
+        question: `Sebuah persegi panjang memiliki panjang <span class="font-semibold">(3x + 2) cm</span> dan lebar <span class="font-semibold">(2x − 1) cm</span>. Jika keliling persegi panjang tersebut adalah <strong>42 cm</strong>, maka luasnya adalah ...`,
+        options: [
+          "88 cm²",
+          "98 cm²",
+          "104 cm²",
+          "112 cm²"
+        ],
+        correctIndex: 1,
+        explanation: `Keliling = 2(p + l) = 42 → p + l = 21.<br>(3x + 2) + (2x − 1) = 21<br>5x + 1 = 21 → 5x = 20 → <strong>x = 4</strong>.<br>Maka panjang = 3(4) + 2 = <strong>14 cm</strong>, dan lebar = 2(4) − 1 = <strong>7 cm</strong>.<br>Luas = 14 × 7 = <strong>98 cm²</strong>.`
+      },
+
+      // ---------------- BAGIAN 3: PENALARAN LOGIKA & PEMECAHAN MASALAH (14 - 20) ----------------
+      {
+        id: 14,
+        section: 3,
+        sectionName: "Bagian 3: Penalaran Logika",
+        question: `Perhatikan pola barisan bilangan berikut:<br><span class="font-mono font-bold text-indigo-950 text-lg mt-2 inline-block">3, 4, 7, 12, 19, 28, ...</span><br>Bilangan berikutnya pada barisan tersebut adalah ...`,
+        options: [
+          "37",
+          "39",
+          "41",
+          "43"
+        ],
+        correctIndex: 1,
+        explanation: `Analisis selisih antarsuku bertingkat:<br>3 (+1) → 4 (+3) → 7 (+5) → 12 (+7) → 19 (+9) → 28.<br>Penambahnya adalah barisan bilangan ganjil berurutan (+1, +3, +5, +7, +9, <strong>+11</strong>).<br>Maka suku berikutnya = 28 + 11 = <strong>39</strong>.`
+      },
+      {
+        id: 15,
+        section: 3,
+        sectionName: "Bagian 3: Penalaran Logika",
+        question: `Empat siswa (Andi, Budi, Cici, dan Dedi) duduk berderet dalam satu baris menghadap papan tulis. Diketahui:<br>
+        • Cici tidak duduk di ujung paling kiri maupun paling kanan.<br>
+        • Budi duduk tepat di sebelah kanan Andi.<br>
+        • Dedi duduk di ujung paling kanan.<br>
+        Siapakah yang duduk di urutan <strong>kedua dari kiri</strong>?`,
+        options: [
+          "Andi",
+          "Budi",
+          "Cici",
+          "Tidak dapat ditentukan"
+        ],
+        correctIndex: 1,
+        explanation: `Susun posisi dari kiri ke kanan (1 - 2 - 3 - 4):<br>1. Dedi di paling kanan → [ _ , _ , _ , Dedi ].<br>2. Budi tepat di kanan Andi (pasangan AB bersebelahan), sementara Cici tidak boleh di ujung (posisi 1 atau 4).<br>3. Jika AB di posisi 1 & 2 → [ Andi, Budi, Cici, Dedi ]. Cici di posisi 3 (bukan ujung, valid!).<br>Maka urutan kedua dari kiri adalah <strong>Budi</strong>.`
+      },
+      {
+        id: 16,
+        section: 3,
+        sectionName: "Bagian 3: Penalaran Logika",
+        question: `Sebuah toko memberikan promo: <em>"Beli 2 botol jus gratis 1 botol jus"</em>. Harga 1 botol jus adalah <strong>Rp9.000,00</strong>. Jika panitia acara membutuhkan <strong>15 botol jus</strong>, berapa biaya minimal yang harus dibayarkan?`,
+        options: [
+          "Rp81.000,00",
+          "Rp90.000,00",
+          "Rp99.000,00",
+          "Rp108.000,00"
+        ],
+        correctIndex: 1,
+        explanation: `Setiap 1 paket promo menghasilkan <strong>3 botol</strong> (2 bayar + 1 gratis).<br>Untuk mendapatkan 15 botol, dibutuhkan 15 ÷ 3 = <strong>5 paket promo</strong>.<br>Jumlah botol yang dibayar = 5 × 2 = 10 botol.<br>Biaya minimal = 10 × Rp9.000 = <strong>Rp90.000,00</strong>.`
+      },
+      {
+        id: 17,
+        section: 3,
+        sectionName: "Bagian 3: Penalaran Logika",
+        question: `Rata-rata nilai ulangan Matematika dari <strong>8 siswa</strong> adalah <strong>75</strong>. Ketika nilai dua siswa susulan digabungkan, rata-rata kelas naik menjadi <strong>77</strong>. Berapa rata-rata nilai dari <strong>kedua siswa susulan</strong> tersebut?`,
+        options: [
+          "81",
+          "83",
+          "85",
+          "87"
+        ],
+        correctIndex: 2,
+        explanation: `• Total nilai awal (8 siswa) = 8 × 75 = 600.<br>• Total nilai akhir (10 siswa) = 10 × 77 = 770.<br>• Jumlah nilai 2 siswa susulan = 770 − 600 = 170.<br>• Rata-rata 2 siswa tersebut = 170 ÷ 2 = <strong>85</strong>.`
+      },
+      {
+        id: 18,
+        section: 3,
+        sectionName: "Bagian 3: Penalaran Logika",
+        question: `Hari ini adalah hari <strong>Rabu</strong>. Jika <strong>100 hari lagi</strong> sekolah akan mengadakan festival sains, pada hari apakah festival tersebut berlangsung?`,
+        options: [
+          "Jumat",
+          "Sabtu",
+          "Minggu",
+          "Senin"
+        ],
+        correctIndex: 0,
+        explanation: `Satu minggu terdiri dari 7 hari. Cari sisa pembagian 100 oleh 7:<br>100 = (7 × 14) + <strong>sisa 2</strong>.<br>Hitung maju 2 hari setelah hari Rabu: Kamis (1), <strong>Jumat (2)</strong>.`
+      },
+      {
+        id: 19,
+        section: 3,
+        sectionName: "Bagian 3: Penalaran Logika",
+        question: `Sebuah kubus kayu besar berukuran <strong>3 cm × 3 cm × 3 cm</strong> dicat merah pada seluruh permukaan luarnya. Setelah cat kering, kubus tersebut dipotong-potong menjadi kubus satuan berukuran <strong>1 cm × 1 cm × 1 cm</strong>. Banyaknya kubus satuan yang memiliki <strong>tepat dua sisi</strong> berwarna merah adalah ...`,
+        options: [
+          "6 kubus",
+          "8 kubus",
+          "12 kubus",
+          "24 kubus"
+        ],
+        correctIndex: 2,
+        explanation: `Pada kubus berukuran 3×3×3 (total 27 kubus kecil):<br>• 8 kubus di titik sudut punya 3 sisi dicat.<br>• 1 kubus di tengah dalam punya 0 sisi dicat.<br>• 6 kubus di tengah tiap sisi punya 1 sisi dicat.<br>• Kubus yang punya <strong>tepat 2 sisi dicat</strong> terletak tepat di tengah setiap <strong>rusuk</strong> kubus. Kubus memiliki 12 rusuk, sehingga ada <strong>12 kubus</strong>.`
+      },
+      {
+        id: 20,
+        section: 3,
+        sectionName: "Bagian 3: Penalaran Logika",
+        question: `Dalam sebuah lomba cerdas cermat yang terdiri dari 25 soal, aturan skornya adalah: jawaban benar mendapat <strong>+4</strong>, jawaban salah mendapat <strong>−2</strong>, dan tidak dijawab mendapat <strong>0</strong>. Nabila menjawab <strong>22 soal</strong> dan memperoleh total skor <strong>64</strong>. Banyak soal yang dijawab <strong>benar</strong> oleh Nabila adalah ...`,
+        options: [
+          "16 soal",
+          "17 soal",
+          "18 soal",
+          "19 soal"
+        ],
+        correctIndex: 2,
+        explanation: `Misalkan banyak jawaban benar = <strong>B</strong>, maka salah = <strong>22 − B</strong> (karena 3 soal kosong = 0).<br>Persamaan skor: 4B + (−2)(22 − B) = 64<br>4B − 44 + 2B = 64<br>6B = 108 → <strong>B = 18 soal</strong>.`
+      }
+    ];
+
+    // ==================== APPLICATION STATE ====================
+    const TOTAL_EXAM_SECONDS = 30 * 60; // 30 minutes
+    let state = {
+      studentName: "",
+      studentSchool: "",
+      accessToken: "",
+      currentIndex: 0,
+      answers: Array(QUESTIONS.length).fill(null),
+      flagged: Array(QUESTIONS.length).fill(false),
+      remainingSeconds: TOTAL_EXAM_SECONDS,
+      endTime: null,
+      sectionSeconds: { 1: 0, 2: 0, 3: 0 },
+      timerInterval: null,
+      isSubmitted: false
+    };
+
+    // ==================== DOM ELEMENTS ====================
+    const welcomeScreen = document.getElementById("welcomeScreen");
+    const examScreen = document.getElementById("examScreen");
+    const resultsScreen = document.getElementById("resultsScreen");
+
+    const startForm = document.getElementById("startForm");
+    const studentNameInput = document.getElementById("studentName");
+    const studentSchoolInput = document.getElementById("studentSchool");
+    const studentTokenInput = document.getElementById("studentToken");
+    const studentNameError = document.getElementById("studentNameError");
+    const studentSchoolError = document.getElementById("studentSchoolError");
+    const tokenError = document.getElementById("tokenError");
+
+    const headerStudentName = document.getElementById("headerStudentName");
+    const headerStudentSchool = document.getElementById("headerStudentSchool");
+    const timerBox = document.getElementById("timerBox");
+    const timerDisplay = document.getElementById("timerDisplay");
+    const finishExamBtn = document.getElementById("finishExamBtn");
+
+    const questionNumberBadge = document.getElementById("questionNumberBadge");
+    const sectionBadge = document.getElementById("sectionBadge");
+    const sectionElapsedDisplay = document.getElementById("sectionElapsedDisplay");
+    const questionText = document.getElementById("questionText");
+    const optionsContainer = document.getElementById("optionsContainer");
+
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const nextBtnText = document.getElementById("nextBtnText");
+    const flagBtn = document.getElementById("flagBtn");
+    const flagBtnText = document.getElementById("flagBtnText");
+    const answeredCounter = document.getElementById("answeredCounter");
+
+    const paletteSec1 = document.getElementById("paletteSec1");
+    const paletteSec2 = document.getElementById("paletteSec2");
+    const paletteSec3 = document.getElementById("paletteSec3");
+
+    // Modal & Toast elements
+    const customModal = document.getElementById("customModal");
+    const modalTitle = document.getElementById("modalTitle");
+    const modalMessage = document.getElementById("modalMessage");
+    const modalCancelBtn = document.getElementById("modalCancelBtn");
+    const modalConfirmBtn = document.getElementById("modalConfirmBtn");
+    const toastBanner = document.getElementById("toastBanner");
+    const toastText = document.getElementById("toastText");
+
+    // Teacher Token Manager elements
+    const openTokenAdminBtn = document.getElementById("openTokenAdminBtn");
+    const tokenAdminModal = document.getElementById("tokenAdminModal");
+    const closeTokenAdminBtn = document.getElementById("closeTokenAdminBtn");
+    const teacherPinForm = document.getElementById("teacherPinForm");
+    const teacherPinInput = document.getElementById("teacherPinInput");
+    const teacherPinError = document.getElementById("teacherPinError");
+    const teacherTokenPanel = document.getElementById("teacherTokenPanel");
+    const addTokenForm = document.getElementById("addTokenForm");
+    const newTokenInput = document.getElementById("newTokenInput");
+    const generateTokenBtn = document.getElementById("generateTokenBtn");
+    const tokenListContainer = document.getElementById("tokenListContainer");
+
+    // ==================== PERSISTENCE & TOKEN HELPERS ====================
+    function getStoredTokens() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_TOKENS);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        }
+      } catch (err) {
+        console.warn("Gagal membaca token dari localStorage:", err);
+      }
+      return [...DEFAULT_TOKENS];
+    }
+
+    function saveStoredTokens(tokens) {
+      try {
+        localStorage.setItem(STORAGE_KEY_TOKENS, JSON.stringify(tokens));
+      } catch (err) {
+        console.warn("Gagal menyimpan token ke localStorage:", err);
+      }
+    }
+
+    function isTokenValid(rawCode) {
+      const normalized = rawCode.trim().toUpperCase();
+      if (!normalized) return false;
+      const tokens = getStoredTokens();
+      return tokens.some((t) => t.active && t.code.toUpperCase() === normalized);
+    }
+
+    function saveExamProgress() {
+      try {
+        const payload = {
+          studentName: state.studentName,
+          studentSchool: state.studentSchool,
+          accessToken: state.accessToken,
+          currentIndex: state.currentIndex,
+          answers: state.answers,
+          flagged: state.flagged,
+          remainingSeconds: state.remainingSeconds,
+          endTime: state.endTime,
+          sectionSeconds: state.sectionSeconds,
+          isSubmitted: state.isSubmitted,
+          savedAt: Date.now()
+        };
+        localStorage.setItem(STORAGE_KEY_PROGRESS, JSON.stringify(payload));
+      } catch (err) {
+        console.warn("Gagal menyimpan progress ujian:", err);
+      }
+    }
+
+    function clearExamProgress() {
+      try {
+        localStorage.removeItem(STORAGE_KEY_PROGRESS);
+      } catch (err) {
+        console.warn("Gagal menghapus progress ujian:", err);
+      }
+    }
+
+    function loadExamProgress() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_PROGRESS);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (
+          !parsed ||
+          typeof parsed.studentName !== "string" ||
+          !Array.isArray(parsed.answers) ||
+          parsed.answers.length !== QUESTIONS.length
+        ) {
+          return null;
+        }
+        return parsed;
+      } catch (err) {
+        return null;
+      }
+    }
+
+    // ==================== UTILITY FUNCTIONS ====================
+    function formatTimeMMSS(totalSeconds) {
+      const safe = Math.max(0, Math.floor(totalSeconds));
+      const mins = Math.floor(safe / 60);
+      const secs = safe % 60;
+      return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+    }
+
+    let toastTimeout = null;
+    function showToast(message) {
+      toastText.textContent = message;
+      toastBanner.classList.remove("hidden");
+      toastBanner.classList.add("flex");
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toastBanner.classList.add("hidden");
+        toastBanner.classList.remove("flex");
+      }, 3200);
+    }
+
+    function openConfirmModal(title, message, confirmLabel, onConfirm) {
+      modalTitle.textContent = title;
+      modalMessage.textContent = message;
+      modalConfirmBtn.textContent = confirmLabel;
+      customModal.classList.remove("hidden");
+      customModal.classList.add("flex");
+
+      const cleanup = () => {
+        customModal.classList.add("hidden");
+        customModal.classList.remove("flex");
+        modalConfirmBtn.onclick = null;
+        modalCancelBtn.onclick = null;
+      };
+
+      modalCancelBtn.onclick = cleanup;
+      modalConfirmBtn.onclick = () => {
+        cleanup();
+        onConfirm();
+      };
+    }
+
+    // ==================== FIELD VALIDATION HELPERS ====================
+    function setFieldError(inputEl, errorEl, message) {
+      if (message) {
+        inputEl.classList.add("user-invalid-fallback");
+        inputEl.setAttribute("aria-invalid", "true");
+        errorEl.textContent = message;
+        errorEl.classList.remove("hidden");
+      } else {
+        inputEl.classList.remove("user-invalid-fallback");
+        inputEl.setAttribute("aria-invalid", "false");
+        errorEl.classList.add("hidden");
+      }
+    }
+
+    studentNameInput.addEventListener("input", () => {
+      if (studentNameInput.value.trim()) setFieldError(studentNameInput, studentNameError, "");
+    });
+    studentSchoolInput.addEventListener("input", () => {
+      if (studentSchoolInput.value.trim()) setFieldError(studentSchoolInput, studentSchoolError, "");
+    });
+    studentTokenInput.addEventListener("input", () => {
+      setFieldError(studentTokenInput, tokenError, "");
+    });
+
+    // ==================== TEACHER TOKEN MANAGER LOGIC ====================
+    function renderTokenList() {
+      const tokens = getStoredTokens();
+      tokenListContainer.innerHTML = "";
+
+      if (tokens.length === 0) {
+        tokenListContainer.innerHTML = `<p class="text-xs text-slate-500 text-center py-4">Belum ada token tersimpan.</p>`;
+        return;
+      }
+
+      tokens.forEach((item, idx) => {
+        const row = document.createElement("div");
+        row.className = "flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-200 bg-slate-50";
+        row.innerHTML = `
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="font-mono font-bold text-sm text-slate-900">${item.code}</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${item.active ? "bg-emerald-100 text-emerald-700" : "bg-slate-200 text-slate-600"}">
+                ${item.active ? "Aktif" : "Nonaktif"}
+              </span>
+            </div>
+            <p class="text-[11px] text-slate-500 truncate">${item.label || "Token Ujian"}</p>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" data-action="copy" data-idx="${idx}" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer">Salin</button>
+            <button type="button" data-action="toggle" data-idx="${idx}" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer">${item.active ? "Matikan" : "Aktifkan"}</button>
+            <button type="button" data-action="delete" data-idx="${idx}" class="px-2.5 py-1.5 rounded-lg bg-rose-50 border border-rose-200 hover:bg-rose-100 text-xs font-semibold text-rose-700 cursor-pointer">Hapus</button>
+          </div>
+        `;
+        tokenListContainer.appendChild(row);
+      });
+    }
+
+    tokenListContainer.addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-action]");
+      if (!btn) return;
+      const idx = Number(btn.dataset.idx);
+      const action = btn.dataset.action;
+      const tokens = getStoredTokens();
+      if (!tokens[idx]) return;
+
+      if (action === "copy") {
+        navigator.clipboard?.writeText(tokens[idx].code).then(() => {
+          showToast(`Token ${tokens[idx].code} disalin!`);
+        }).catch(() => {
+          showToast(`Token: ${tokens[idx].code}`);
+        });
+      } else if (action === "toggle") {
+        tokens[idx].active = !tokens[idx].active;
+        saveStoredTokens(tokens);
+        renderTokenList();
+      } else if (action === "delete") {
+        tokens.splice(idx, 1);
+        saveStoredTokens(tokens);
+        renderTokenList();
+      }
+    });
+
+    openTokenAdminBtn.addEventListener("click", () => {
+      teacherPinInput.value = "";
+      teacherPinError.classList.add("hidden");
+      teacherPinForm.classList.remove("hidden");
+      teacherTokenPanel.classList.add("hidden");
+      tokenAdminModal.classList.remove("hidden");
+      tokenAdminModal.classList.add("flex");
+      teacherPinInput.focus();
+    });
+
+    closeTokenAdminBtn.addEventListener("click", () => {
+      tokenAdminModal.classList.add("hidden");
+      tokenAdminModal.classList.remove("flex");
+    });
+
+    teacherPinForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (teacherPinInput.value.trim() === TEACHER_PIN) {
+        teacherPinError.classList.add("hidden");
+        teacherPinForm.classList.add("hidden");
+        teacherTokenPanel.classList.remove("hidden");
+        renderTokenList();
+      } else {
+        teacherPinError.classList.remove("hidden");
+        teacherPinInput.focus();
+      }
+    });
+
+    generateTokenBtn.addEventListener("click", () => {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let randomPart = "";
+      for (let i = 0; i < 6; i++) {
+        randomPart += chars[Math.floor(Math.random() * chars.length)];
+      }
+      newTokenInput.value = `TKA-${randomPart}`;
+    });
+
+    addTokenForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const code = newTokenInput.value.trim().toUpperCase();
+      if (code.length < 4) return;
+      const tokens = getStoredTokens();
+      if (tokens.some((t) => t.code.toUpperCase() === code)) {
+        showToast("Token tersebut sudah ada.");
+        return;
+      }
+      tokens.unshift({ code, label: "Token Tambahan", active: true });
+      saveStoredTokens(tokens);
+      newTokenInput.value = "";
+      renderTokenList();
+      showToast(`Token ${code} berhasil ditambahkan.`);
+    });
+
+    // ==================== EXAM FLOW LOGIC ====================
+    startForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const nameVal = studentNameInput.value.trim();
+      const schoolVal = studentSchoolInput.value.trim();
+      const tokenVal = studentTokenInput.value.trim().toUpperCase();
+
+      let firstInvalid = null;
+
+      if (!nameVal) {
+        setFieldError(studentNameInput, studentNameError, "Nama lengkap siswa wajib diisi.");
+        firstInvalid = firstInvalid || studentNameInput;
+      } else {
+        setFieldError(studentNameInput, studentNameError, "");
+      }
+
+      if (!schoolVal) {
+        setFieldError(studentSchoolInput, studentSchoolError, "Asal sekolah / kelas wajib diisi.");
+        firstInvalid = firstInvalid || studentSchoolInput;
+      } else {
+        setFieldError(studentSchoolInput, studentSchoolError, "");
+      }
+
+      if (!tokenVal) {
+        setFieldError(studentTokenInput, tokenError, "Token akses tes wajib diisi.");
+        firstInvalid = firstInvalid || studentTokenInput;
+      } else if (!isTokenValid(tokenVal)) {
+        setFieldError(studentTokenInput, tokenError, "Token tidak valid atau sudah nonaktif. Periksa kembali token dari guru/pengawas.");
+        firstInvalid = firstInvalid || studentTokenInput;
+      } else {
+        setFieldError(studentTokenInput, tokenError, "");
+      }
+
+      if (firstInvalid) {
+        firstInvalid.focus();
+        return;
+      }
+
+      state.studentName = nameVal;
+      state.studentSchool = schoolVal;
+      state.accessToken = tokenVal;
+      state.currentIndex = 0;
+      state.answers = Array(QUESTIONS.length).fill(null);
+      state.flagged = Array(QUESTIONS.length).fill(false);
+      state.remainingSeconds = TOTAL_EXAM_SECONDS;
+      state.endTime = Date.now() + TOTAL_EXAM_SECONDS * 1000;
+      state.sectionSeconds = { 1: 0, 2: 0, 3: 0 };
+      state.isSubmitted = false;
+
+      saveExamProgress();
+      enterExamScreen();
+    });
+
+    function enterExamScreen() {
+      headerStudentName.textContent = state.studentName;
+      headerStudentSchool.textContent = state.studentSchool;
+
+      welcomeScreen.classList.add("hidden");
+      resultsScreen.classList.add("hidden");
+      examScreen.classList.remove("hidden");
+      examScreen.classList.add("flex");
+
+      renderQuestion();
+      renderPalette();
+      startTimer();
+    }
+
+    function startTimer() {
+      if (state.timerInterval) clearInterval(state.timerInterval);
+      if (!state.endTime) {
+        state.endTime = Date.now() + state.remainingSeconds * 1000;
+      }
+
+      const syncRemainingFromClock = () => {
+        const diffSec = Math.ceil((state.endTime - Date.now()) / 1000);
+        state.remainingSeconds = Math.max(0, diffSec);
+      };
+
+      syncRemainingFromClock();
+      updateTimerUI();
+
+      if (state.remainingSeconds <= 0) {
+        submitExam(true);
+        return;
+      }
+
+      state.timerInterval = setInterval(() => {
+        if (state.isSubmitted) {
+          clearInterval(state.timerInterval);
+          return;
+        }
+
+        syncRemainingFromClock();
+        const activeSection = QUESTIONS[state.currentIndex].section;
+        state.sectionSeconds[activeSection]++;
+        sectionElapsedDisplay.textContent = formatTimeMMSS(state.sectionSeconds[activeSection]);
+
+        updateTimerUI();
+        saveExamProgress();
+
+        if (state.remainingSeconds <= 0) {
+          clearInterval(state.timerInterval);
+          submitExam(true);
+        }
+      }, 1000);
+    }
+
+    function updateTimerUI() {
+      timerDisplay.textContent = formatTimeMMSS(Math.max(0, state.remainingSeconds));
+      // Visual warning under 5 minutes
+      if (state.remainingSeconds <= 300) {
+        timerBox.classList.remove("bg-slate-100", "border-slate-200", "text-slate-800");
+        timerBox.classList.add("bg-rose-50", "border-rose-300", "text-rose-700", "animate-pulse");
+      } else {
+        timerBox.classList.add("bg-slate-100", "border-slate-200", "text-slate-800");
+        timerBox.classList.remove("bg-rose-50", "border-rose-300", "text-rose-700", "animate-pulse");
+      }
+    }
+
+    function renderQuestion() {
+      const q = QUESTIONS[state.currentIndex];
+      questionNumberBadge.textContent = `Soal ${q.id} / ${QUESTIONS.length}`;
+      sectionBadge.textContent = q.sectionName;
+
+      // Color-code section badge
+      sectionBadge.className = "px-3 py-1 rounded-lg font-semibold text-xs border ";
+      if (q.section === 1) {
+        sectionBadge.className += "bg-indigo-50 text-indigo-700 border-indigo-200/70";
+      } else if (q.section === 2) {
+        sectionBadge.className += "bg-amber-50 text-amber-800 border-amber-200/70";
+      } else {
+        sectionBadge.className += "bg-emerald-50 text-emerald-700 border-emerald-200/70";
+      }
+
+      sectionElapsedDisplay.textContent = formatTimeMMSS(state.sectionSeconds[q.section]);
+      questionText.innerHTML = q.question;
+
+      // Render options A, B, C, D
+      const optionLetters = ["A", "B", "C", "D"];
+      optionsContainer.innerHTML = "";
+
+      q.options.forEach((optHtml, idx) => {
+        const isSelected = state.answers[state.currentIndex] === idx;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `w-full text-left p-4 rounded-xl border-2 transition flex items-center gap-3.5 cursor-pointer ${
+          isSelected
+            ? "border-indigo-600 bg-indigo-50/70 text-indigo-950 shadow-sm"
+            : "border-slate-200 bg-white hover:border-indigo-300 hover:bg-slate-50 text-slate-800"
+        }`;
+
+        btn.innerHTML = `
+          <span class="w-8 h-8 rounded-lg flex items-center justify-center font-bold text-sm shrink-0 transition ${
+            isSelected
+              ? "bg-indigo-600 text-white"
+              : "bg-slate-100 text-slate-600"
+          }">${optionLetters[idx]}</span>
+          <span class="text-sm sm:text-base font-medium leading-snug">${optHtml}</span>
+        `;
+
+        btn.addEventListener("click", () => {
+          state.answers[state.currentIndex] = idx;
+          saveExamProgress();
+          renderQuestion();
+          renderPalette();
+        });
+
+        optionsContainer.appendChild(btn);
+      });
+
+      // Update Prev / Next / Flag buttons
+      prevBtn.disabled = state.currentIndex === 0;
+      if (state.currentIndex === QUESTIONS.length - 1) {
+        nextBtnText.textContent = "Selesai";
+        nextBtn.classList.remove("bg-indigo-600", "hover:bg-indigo-700");
+        nextBtn.classList.add("bg-emerald-600", "hover:bg-emerald-700");
+      } else {
+        nextBtnText.textContent = "Selanjutnya";
+        nextBtn.classList.add("bg-indigo-600", "hover:bg-indigo-700");
+        nextBtn.classList.remove("bg-emerald-600", "hover:bg-emerald-700");
+      }
+
+      if (state.flagged[state.currentIndex]) {
+        flagBtn.classList.remove("bg-amber-50", "text-amber-800", "border-amber-300");
+        flagBtn.classList.add("bg-amber-400", "text-slate-900", "border-amber-500");
+        flagBtnText.textContent = "Ditandai Ragu-ragu";
+      } else {
+        flagBtn.classList.add("bg-amber-50", "text-amber-800", "border-amber-300");
+        flagBtn.classList.remove("bg-amber-400", "text-slate-900", "border-amber-500");
+        flagBtnText.textContent = "Tandai Ragu-ragu";
+      }
+    }
+
+    function renderPalette() {
+      paletteSec1.innerHTML = "";
+      paletteSec2.innerHTML = "";
+      paletteSec3.innerHTML = "";
+
+      let answeredCount = 0;
+
+      QUESTIONS.forEach((q, idx) => {
+        const isAnswered = state.answers[idx] !== null;
+        const isFlagged = state.flagged[idx];
+        const isActive = idx === state.currentIndex;
+
+        if (isAnswered) answeredCount++;
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = q.id;
+
+        let classes = "h-9 rounded-lg font-bold text-xs transition flex items-center justify-center cursor-pointer ";
+        if (isFlagged) {
+          classes += "bg-amber-400 text-slate-900 hover:bg-amber-500 ";
+        } else if (isAnswered) {
+          classes += "bg-indigo-600 text-white hover:bg-indigo-700 ";
+        } else {
+          classes += "bg-slate-100 text-slate-600 border border-slate-200 hover:bg-slate-200 ";
+        }
+
+        if (isActive) {
+          classes += "ring-2 ring-offset-1 ring-indigo-600 ";
+        }
+
+        btn.className = classes;
+        btn.addEventListener("click", () => {
+          state.currentIndex = idx;
+          saveExamProgress();
+          renderQuestion();
+          renderPalette();
+        });
+
+        if (q.section === 1) paletteSec1.appendChild(btn);
+        else if (q.section === 2) paletteSec2.appendChild(btn);
+        else paletteSec3.appendChild(btn);
+      });
+
+      answeredCounter.textContent = `${answeredCount} / ${QUESTIONS.length} Terjawab`;
+    }
+
+    prevBtn.addEventListener("click", () => {
+      if (state.currentIndex > 0) {
+        state.currentIndex--;
+        saveExamProgress();
+        renderQuestion();
+        renderPalette();
+      }
+    });
+
+    nextBtn.addEventListener("click", () => {
+      if (state.currentIndex < QUESTIONS.length - 1) {
+        state.currentIndex++;
+        saveExamProgress();
+        renderQuestion();
+        renderPalette();
+      } else {
+        triggerFinishConfirmation();
+      }
+    });
+
+    flagBtn.addEventListener("click", () => {
+      state.flagged[state.currentIndex] = !state.flagged[state.currentIndex];
+      saveExamProgress();
+      renderQuestion();
+      renderPalette();
+    });
+
+    finishExamBtn.addEventListener("click", triggerFinishConfirmation);
+
+    function triggerFinishConfirmation() {
+      const unanswered = state.answers.filter((a) => a === null).length;
+      const flaggedCount = state.flagged.filter(Boolean).length;
+
+      let msg = "Apakah Anda yakin ingin mengakhiri tes dan melihat hasil pemetaan kelas?";
+      if (unanswered > 0 || flaggedCount > 0) {
+        msg = `Masih terdapat ${unanswered} soal belum dijawab dan ${flaggedCount} soal ditandai ragu-ragu. Yakin ingin mengumpulkan sekarang?`;
+      }
+
+      openConfirmModal("Kumpulkan Jawaban Tes?", msg, "Ya, Kumpulkan", () => {
+        submitExam(false);
+      });
+    }
+
+    // ==================== DIAGNOSTIC SCORING & CLASS PLACEMENT ENGINE ====================
+    let latestReportPlainText = "";
+
+    function submitExam(isAutoTimeout) {
+      if (state.isSubmitted) return;
+      state.isSubmitted = true;
+      if (state.timerInterval) clearInterval(state.timerInterval);
+      saveExamProgress();
+
+      if (isAutoTimeout) {
+        showToast("Waktu habis! Jawaban otomatis dikumpulkan.");
+      }
+
+      showResultsScreen();
+    }
+
+    function showResultsScreen() {
+      welcomeScreen.classList.add("hidden");
+      examScreen.classList.add("hidden");
+      examScreen.classList.remove("flex");
+      resultsScreen.classList.remove("hidden");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+
+      calculateAndRenderDiagnostics();
+    }
+
+    function calculateAndRenderDiagnostics() {
+      let totalCorrect = 0;
+      let secCorrect = { 1: 0, 2: 0, 3: 0 };
+      const secTotals = { 1: 6, 2: 7, 3: 7 };
+
+      QUESTIONS.forEach((q, idx) => {
+        if (state.answers[idx] === q.correctIndex) {
+          totalCorrect++;
+          secCorrect[q.section]++;
+        }
+      });
+
+      const totalScore = Math.round((totalCorrect / QUESTIONS.length) * 100);
+      const timeTakenSeconds = TOTAL_EXAM_SECONDS - Math.max(0, state.remainingSeconds);
+      const avgSecPerQ = Math.round(timeTakenSeconds / QUESTIONS.length);
+
+      const p1Pct = Math.round((secCorrect[1] / secTotals[1]) * 100);
+      const p2Pct = Math.round((secCorrect[2] / secTotals[2]) * 100);
+      const p3Pct = Math.round((secCorrect[3] / secTotals[3]) * 100);
+
+      // Populate Identity & Overview
+      document.getElementById("resStudentName").textContent = state.studentName;
+      document.getElementById("resStudentSchool").textContent = state.studentSchool;
+      document.getElementById("resStudentToken").textContent = state.accessToken || "-";
+      document.getElementById("resTotalScore").textContent = totalScore;
+      document.getElementById("resCorrectCount").textContent = `${totalCorrect} / ${QUESTIONS.length} Soal`;
+      document.getElementById("resTimeTaken").textContent = formatTimeMMSS(timeTakenSeconds);
+      document.getElementById("resAvgTime").textContent = `${avgSecPerQ} dtk`;
+
+      document.getElementById("resSectionTimes").innerHTML = `
+        <div class="bg-white p-2 rounded-lg border border-slate-200/70">Bag. 1: <strong>${formatTimeMMSS(state.sectionSeconds[1])}</strong></div>
+        <div class="bg-white p-2 rounded-lg border border-slate-200/70">Bag. 2: <strong>${formatTimeMMSS(state.sectionSeconds[2])}</strong></div>
+        <div class="bg-white p-2 rounded-lg border border-slate-200/70">Bag. 3: <strong>${formatTimeMMSS(state.sectionSeconds[3])}</strong></div>
+      `;
+
+      // Populate 3-Pillar Bars
+      document.getElementById("p1ScoreText").textContent = `${secCorrect[1]}/${secTotals[1]} (${p1Pct}%)`;
+      document.getElementById("p1Bar").style.width = `${p1Pct}%`;
+      document.getElementById("p1Status").textContent =
+        p1Pct >= 75
+          ? "Sangat baik: Automatisasi hitung cepat kuat dan minim kesalahan teknis."
+          : p1Pct >= 50
+          ? "Cukup: Mampu berhitung, namun masih perlu latihan kecepatan & ketelitian pecahan/desimal."
+          : "Perlu penguatan: Masih lambat atau sering keliru pada operasi bilangan dasar.";
+
+      document.getElementById("p2ScoreText").textContent = `${secCorrect[2]}/${secTotals[2]} (${p2Pct}%)`;
+      document.getElementById("p2Bar").style.width = `${p2Pct}%`;
+      document.getElementById("p2Status").textContent =
+        p2Pct >= 70
+          ? "Sangat baik: Paham struktur aljabar, substitusi, dan perbandingan konsep."
+          : p2Pct >= 43
+          ? "Cukup: Konsep dasar mulai terbentuk, perlu pembiasaan manipulasi persamaan."
+          : "Perlu penguatan: Fondasi aljabar (pindah ruas, pecahan aljabar, perbandingan) belum tuntas.";
+
+      document.getElementById("p3ScoreText").textContent = `${secCorrect[3]}/${secTotals[3]} (${p3Pct}%)`;
+      document.getElementById("p3Bar").style.width = `${p3Pct}%`;
+      document.getElementById("p3Status").textContent =
+        p3Pct >= 70
+          ? "Sangat baik: Daya nalar analitis tajam dan mampu memecahkan soal non-rutin."
+          : p3Pct >= 43
+          ? "Cukup: Mampu mengikuti pola standar, perlu latihan soal cerita multi-langkah."
+          : "Perlu penguatan: Kesulitan membedah informasi soal cerita dan deduksi logis.";
+
+      // ==================== 3-TIER DIAGNOSTIC PLACEMENT MATRIX ====================
+      let recommendedClass = "";
+      let classDesc = "";
+      let profileTag = "";
+      let diagnosticNote = "";
+      const recCard = document.getElementById("recommendationCard");
+      const profileBadge = document.getElementById("profileTagBadge");
+
+      // Reset card styling
+      recCard.className = "lg:col-span-7 rounded-2xl border p-6 sm:p-8 flex flex-col justify-between space-y-5 ";
+
+      if (totalScore >= 75 && p2Pct >= 70 && p3Pct >= 70 && p1Pct >= 65) {
+        // TIER 1: KELAS AKSELERASI / INTENSIF
+        recommendedClass = "Kelas Akselerasi / Intensif";
+        recCard.className += "bg-gradient-to-br from-indigo-50 via-white to-indigo-50/40 border-indigo-200";
+        profileBadge.className = "px-3 py-1 rounded-full text-xs font-bold bg-indigo-600 text-white";
+        classDesc = "Siswa memiliki fondasi hitung cepat, manipulasi aljabar, dan daya nalar yang solid. Sangat siap langsung masuk ke pembahasan soal-soal HOTS TKA tingkat lanjut.";
+
+        if (timeTakenSeconds <= 22 * 60) {
+          profileTag = "Cepat, Akurat & Analitis";
+          diagnosticNote = "Siswa menyelesaikan tes dengan efisien dan akurasi tinggi di semua pilar. Fokus pembelajaran di kelas: eksplorasi variasi soal HOTS TKA, strategi eliminasi jawaban, dan simulasi ujian berbatas waktu ketat.";
+        } else {
+          profileTag = "Analitis Kuat & Teliti";
+          diagnosticNote = "Pemahaman konsep dan logika sangat matang, namun penggunaan waktu mendekati batas maksimal. Fokus pembelajaran: optimasi trik pengerjaan cepat agar tidak kehabisan waktu pada soal cerita panjang.";
+        }
+      } else if (totalScore >= 45 && (p2Pct >= 42 || p3Pct >= 42)) {
+        // TIER 2: KELAS REGULER / STANDAR
+        recommendedClass = "Kelas Reguler / Standar";
+        recCard.className += "bg-gradient-to-br from-amber-50 via-white to-amber-50/40 border-amber-200";
+        profileBadge.className = "px-3 py-1 rounded-full text-xs font-bold bg-amber-500 text-white";
+        classDesc = "Siswa sudah memiliki modal awal pemahaman konsep atau logika yang cukup baik, namun masih membutuhkan pembiasaan ritme pengerjaan dan penguatan akurasi sebelum berhadapan dengan soal TKA kompleks.";
+
+        if (p3Pct >= 70 && p1Pct < 65) {
+          profileTag = "Analitis tapi Perlu Kecepatan Hitung";
+          diagnosticNote = "Daya nalar dan logika siswa menonjol, tetapi skor terhambat oleh kecepatan/ketelitian berhitung dasar. Fokus pembelajaran: berikan porsi drill aritmetika 10 menit di awal sesi sambil melatih transisi ke soal TKA.";
+        } else if (p1Pct >= 80 && (p2Pct < 55 || p3Pct < 55)) {
+          profileTag = "Cepat Berhitung tapi Perlu Pendalaman Konsep";
+          diagnosticNote = "Siswa sangat cekatan dalam operasi angka mekanis, namun masih tertahan saat menghadapi aljabar abstrak dan soal penalaran. Fokus pembelajaran: perbanyak pemodelan soal cerita dan pemahaman konsep dasar aljabar.";
+        } else {
+          profileTag = "Seimbang — Perlu Penguatan Konsistensi";
+          diagnosticNote = "Kemampuan di ketiga pilar cukup merata pada tingkat menengah. Fokus pembelajaran: pemantapan konsep aljabar standar, latihan soal bertingkat dari sedang ke sulit, dan pengurangan kesalahan ceroboh.";
+        }
+      } else {
+        // TIER 3: KELAS FONDASI / MATRIKULASI
+        recommendedClass = "Kelas Fondasi / Matrikulasi";
+        recCard.className += "bg-gradient-to-br from-rose-50 via-white to-slate-50 border-rose-200";
+        profileBadge.className = "px-3 py-1 rounded-full text-xs font-bold bg-rose-600 text-white";
+        classDesc = "Siswa perlu mendapatkan program penguatan fondasi (matrikulasi) terlebih dahulu agar tidak kewalahan maupun kehilangan kepercayaan diri saat memasuki materi TKA inti.";
+
+        if (p1Pct >= 65 && p2Pct < 40 && p3Pct < 40) {
+          profileTag = "Aritmetika Dasar Baik, Konsep & Logika Lemah";
+          diagnosticNote = "Siswa cukup bisa menghitung angka langsung, tetapi belum mampu menerjemahkan masalah ke bentuk aljabar atau logika. Fokus pembelajaran: bimbingan intensif pemahaman konsep dasar dan literasi numerasi langkah demi langkah.";
+        } else {
+          profileTag = "Perlu Penguatan Fondasi Menyeluruh";
+          diagnosticNote = "Operasi bilangan dasar (pecahan, tanda negatif, pangkat) dan konsep aljabar awal belum tuntas. Fokus pembelajaran: perbaikan number sense, latihan bertahap dengan bimbingan dekat, dan penguatan konsep dasar sebelum soal TKA.";
+        }
+      }
+
+      document.getElementById("recommendedClassTitle").textContent = recommendedClass;
+      document.getElementById("recommendedClassDesc").textContent = classDesc;
+      profileBadge.textContent = profileTag;
+      document.getElementById("diagnosticProfileNote").textContent = diagnosticNote;
+
+      // Build plain-text report for easy teacher/student copy
+      latestReportPlainText = [
+        `*HASIL PLACEMENT TEST PERSIAPAN TKA SMP*`,
+        `Nama: ${state.studentName}`,
+        `Sekolah/Kelas: ${state.studentSchool}`,
+        `Token: ${state.accessToken || "-"}`,
+        `------------------------------------`,
+        `Skor Total: *${totalScore}/100* (${totalCorrect}/20 benar)`,
+        `Waktu Pengerjaan: ${formatTimeMMSS(timeTakenSeconds)} (rata-rata ${avgSecPerQ} dtk/soal)`,
+        ``,
+        `*Rincian Kompetensi:*`,
+        `1. Hitung Cepat & Aritmetika: ${secCorrect[1]}/6 (${p1Pct}%) [Waktu: ${formatTimeMMSS(state.sectionSeconds[1])}]`,
+        `2. Aljabar & Konsep Dasar: ${secCorrect[2]}/7 (${p2Pct}%) [Waktu: ${formatTimeMMSS(state.sectionSeconds[2])}]`,
+        `3. Penalaran Logika: ${secCorrect[3]}/7 (${p3Pct}%) [Waktu: ${formatTimeMMSS(state.sectionSeconds[3])}]`,
+        `------------------------------------`,
+        `*Rekomendasi Kelas:* ${recommendedClass}`,
+        `*Profil Diagnostik:* ${profileTag}`,
+        `*Catatan:* ${diagnosticNote}`
+      ].join("\n");
+
+      renderReviewList("all");
+    }
+
+    // ==================== REVIEW & DISCUSSION RENDERER ====================
+    const reviewContainer = document.getElementById("reviewContainer");
+    const reviewFilter = document.getElementById("reviewFilter");
+    const toggleReviewBtn = document.getElementById("toggleReviewBtn");
+
+    function renderReviewList(filterMode) {
+      reviewContainer.innerHTML = "";
+      const optionLetters = ["A", "B", "C", "D"];
+
+      const filtered = QUESTIONS.map((q, idx) => ({ q, idx })).filter(({ q, idx }) => {
+        const isCorrect = state.answers[idx] === q.correctIndex;
+        if (filterMode === "correct") return isCorrect;
+        if (filterMode === "wrong") return !isCorrect;
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        reviewContainer.innerHTML = `<div class="p-8 text-center text-sm text-slate-500">Tidak ada soal pada kategori filter ini.</div>`;
+        return;
+      }
+
+      filtered.forEach(({ q, idx }) => {
+        const userAns = state.answers[idx];
+        const isCorrect = userAns === q.correctIndex;
+
+        const item = document.createElement("div");
+        item.className = "p-6 space-y-4";
+
+        const statusBadge = isCorrect
+          ? `<span class="px-2.5 py-1 rounded-md text-xs font-bold bg-emerald-100 text-emerald-800">✓ Benar</span>`
+          : userAns === null
+          ? `<span class="px-2.5 py-1 rounded-md text-xs font-bold bg-slate-200 text-slate-700">− Tidak Dijawab</span>`
+          : `<span class="px-2.5 py-1 rounded-md text-xs font-bold bg-rose-100 text-rose-800">✕ Salah</span>`;
+
+        const userChoiceText =
+          userAns !== null
+            ? `<strong>${optionLetters[userAns]}.</strong> ${q.options[userAns]}`
+            : `<em class="text-slate-400">Kosong</em>`;
+
+        const correctChoiceText = `<strong>${optionLetters[q.correctIndex]}.</strong> ${q.options[q.correctIndex]}`;
+
+        item.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="font-bold text-sm text-slate-900">Soal #${q.id}</span>
+              <span class="text-xs text-slate-500">• ${q.sectionName}</span>
+            </div>
+            ${statusBadge}
+          </div>
+
+          <div class="text-sm sm:text-base text-slate-800 leading-relaxed">
+            ${q.question}
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm">
+            <div class="p-3 rounded-xl border ${isCorrect ? "bg-emerald-50/60 border-emerald-200 text-emerald-950" : "bg-rose-50/60 border-rose-200 text-rose-950"}">
+              <span class="block text-[11px] font-bold uppercase tracking-wider opacity-70 mb-0.5">Jawaban Siswa:</span>
+              ${userChoiceText}
+            </div>
+            <div class="p-3 rounded-xl border bg-indigo-50/60 border-indigo-200 text-indigo-950">
+              <span class="block text-[11px] font-bold uppercase tracking-wider opacity-70 mb-0.5">Kunci Jawaban:</span>
+              ${correctChoiceText}
+            </div>
+          </div>
+
+          <div class="bg-slate-50 rounded-xl p-4 border border-slate-200/70 text-xs sm:text-sm text-slate-700 leading-relaxed">
+            <span class="font-bold text-slate-900 block mb-1">Pembahasan:</span>
+            ${q.explanation}
+          </div>
+        `;
+
+        reviewContainer.appendChild(item);
+      });
+    }
+
+    reviewFilter.addEventListener("change", (e) => {
+      renderReviewList(e.target.value);
+    });
+
+    toggleReviewBtn.addEventListener("click", () => {
+      const isHidden = reviewContainer.classList.toggle("hidden");
+      toggleReviewBtn.textContent = isHidden ? "Tampilkan Pembahasan" : "Sembunyikan Pembahasan";
+    });
+
+    // ==================== REPORT EXPORT & RESTART ACTIONS ====================
+    document.getElementById("copyReportBtn").addEventListener("click", () => {
+      if (navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText(latestReportPlainText).then(() => {
+          showToast("Ringkasan hasil berhasil disalin ke clipboard!");
+        }).catch(() => fallbackCopyText(latestReportPlainText));
+      } else {
+        fallbackCopyText(latestReportPlainText);
+      }
+    });
+
+    function fallbackCopyText(text) {
+      const tempArea = document.createElement("textarea");
+      tempArea.value = text;
+      document.body.appendChild(tempArea);
+      tempArea.select();
+      try {
+        document.execCommand("copy");
+        showToast("Ringkasan hasil berhasil disalin ke clipboard!");
+      } catch (err) {
+        showToast("Gagal menyalin teks. Silakan gunakan tombol Cetak / PDF.");
+      }
+      document.body.removeChild(tempArea);
+    }
+
+    document.getElementById("printReportBtn").addEventListener("click", () => {
+      window.print();
+    });
+
+    document.getElementById("restartBtn").addEventListener("click", () => {
+      openConfirmModal(
+        "Mulai Tes untuk Siswa Baru?",
+        "Data hasil tes saat ini akan ditutup dan Anda akan kembali ke halaman awal pendaftaran siswa.",
+        "Ya, Mulai Baru",
+        () => {
+          clearExamProgress();
+          state = {
+            studentName: "",
+            studentSchool: "",
+            accessToken: "",
+            currentIndex: 0,
+            answers: Array(QUESTIONS.length).fill(null),
+            flagged: Array(QUESTIONS.length).fill(false),
+            remainingSeconds: TOTAL_EXAM_SECONDS,
+            endTime: null,
+            sectionSeconds: { 1: 0, 2: 0, 3: 0 },
+            timerInterval: null,
+            isSubmitted: false
+          };
+          resultsScreen.classList.add("hidden");
+          welcomeScreen.classList.remove("hidden");
+          studentNameInput.value = "";
+          studentSchoolInput.value = "";
+          studentTokenInput.value = "";
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+      );
+    });
+
+    // Save progress right before tab closes or refreshes
+    window.addEventListener("beforeunload", () => {
+      if (state.studentName && !state.isSubmitted) {
+        saveExamProgress();
+      }
+    });
+
+    // ==================== INITIALIZATION & AUTO-RESTORE ====================
+    (function initApp() {
+      // Pre-fill token from URL query ?token=... if provided
+      const params = new URLSearchParams(window.location.search);
+      const urlToken = params.get("token");
+      if (urlToken) {
+        studentTokenInput.value = urlToken.trim().toUpperCase();
+      }
+
+      // Restore previous exam progress if present
+      const saved = loadExamProgress();
+      if (!saved) return;
+
+      state.studentName = saved.studentName;
+      state.studentSchool = saved.studentSchool;
+      state.accessToken = saved.accessToken || "";
+      state.currentIndex = Math.min(Math.max(0, Number(saved.currentIndex) || 0), QUESTIONS.length - 1);
+      state.answers = saved.answers;
+      state.flagged = Array.isArray(saved.flagged) ? saved.flagged : Array(QUESTIONS.length).fill(false);
+      state.sectionSeconds = saved.sectionSeconds || { 1: 0, 2: 0, 3: 0 };
+      state.endTime = saved.endTime || (Date.now() + (saved.remainingSeconds || 0) * 1000);
+      state.remainingSeconds = Math.max(0, Math.ceil((state.endTime - Date.now()) / 1000));
+      state.isSubmitted = Boolean(saved.isSubmitted);
+
+      if (state.isSubmitted) {
+        showResultsScreen();
+        showToast("Hasil tes terakhir dipulihkan.");
+      } else if (state.remainingSeconds <= 0) {
+        submitExam(true);
+      } else {
+        enterExamScreen();
+        showToast("Sesi tes dipulihkan. Progress Anda aman.");
+      }
+    })();
+  </script>
+</body>
+</html>
